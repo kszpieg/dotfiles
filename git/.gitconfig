@@ -14,6 +14,10 @@
 	autoSetupRemote = true
 [pull]
 	ff = only
+[alias]
+	# push to both forges (Gitea as origin, GitHub as github); missing remotes are skipped,
+	# a failure on one does not stop the other, non-zero exit if any push failed
+	pushall = "!f() { rc=0; for r in origin github; do git remote get-url \"$r\" >/dev/null 2>&1 || continue; echo \"→ $r\"; git push \"$r\" \"$@\" || rc=1; done; return $rc; }; f"
 [filter "lfs"]
 	clean = git-lfs clean -- %f
 	smudge = git-lfs smudge -- %f

@@ -116,6 +116,8 @@ alias rp="cd $REPOS_PATH"
 # git aliases
 # update submodule recursively to latest remote commit
 alias gsur="gsu --remote --recursive"
+# push to origin and github (git pushall in .gitconfig)
+alias gpa="git pushall"
 
 # pin spycode's blowfish theme submodule to a specific tag/commit
 spypin() {
