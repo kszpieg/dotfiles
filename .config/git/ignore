@@ -1,0 +1,3 @@
+# Globalne ignorowanie dla wszystkich repo (core.excludesFile domyślnie ~/.config/git/ignore).
+# Claude Code zapisuje tu komendy zatwierdzone przez „Don't ask again” — razem z tokenami.
+**/.claude/settings.local.json

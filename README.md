@@ -85,3 +85,5 @@ Claude Code status line: `.claude/statusline.sh` (symlinked by `configs.sh`) sho
 ```json
 "statusLine": { "type": "command", "command": "~/.claude/statusline.sh", "refreshInterval": 30 }
 ```
+
+Global git ignore: `.config/git/ignore` (symlinked by `configs.sh` to `~/.config/git/ignore`, git's default `core.excludesFile`) keeps `.claude/settings.local.json` out of every repo — Claude Code writes commands approved with "Don't ask again" there verbatim, tokens included.

@@ -10,6 +10,7 @@ create_ln vim/.vimrc -nf
 create_ln .config/fastfetch/config.jsonc
 create_ln .config/starship.toml
 create_ln .claude/statusline.sh
+create_ln .config/git/ignore
 
 # ssh configs are copied, not linked (ssh rejects files writable by others)
 bash "$DIR/ssh/install.sh"
