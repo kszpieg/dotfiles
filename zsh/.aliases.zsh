@@ -1,16 +1,20 @@
 # zshrc config
+# update oh-my-zsh and the git-cloned custom plugins
+_zshup() {
+	local plugin rc=0
+	for plugin in "${ZSH_CUSTOM:-$ZSH/custom}"/plugins/*(N/); do
+		[[ -d "$plugin/.git" ]] || continue
+		echo "=== ${plugin:t} ==="
+		git -C "$plugin" pull --ff-only || rc=1
+	done
+	echo "=== oh-my-zsh ==="
+	zsh -f "$ZSH/tools/upgrade.sh" || rc=1
+	return rc
+}
+
 # reload shell; with -u also update oh-my-zsh and custom plugins
 reload() {
-	if [[ "$1" == "-u" ]]; then
-		local plugin
-		for plugin in "${ZSH_CUSTOM:-$ZSH/custom}"/plugins/*(N/); do
-			[[ -d "$plugin/.git" ]] || continue
-			echo "=== ${plugin:t} ==="
-			git -C "$plugin" pull --ff-only
-		done
-		echo "=== oh-my-zsh ==="
-		zsh -f "$ZSH/tools/upgrade.sh"
-	fi
+	[[ "$1" == "-u" ]] && _zshup
 	exec zsh
 }
 alias zshconfig="vim $HOME/.zshrc"
@@ -40,17 +44,106 @@ if [[ -f /etc/os-release ]]; then
     esac
 fi
 
-# ai tools update
-alias aiup='
-  echo "=== Codex ===";
-  codex update;
-  echo;
-  echo "=== Copilot ===";
-  copilot update;
-  echo;
-  echo "=== Claude Code ===";
-  claude update;
-'
+# ai tools update; every tool here has an `update` subcommand, missing ones are skipped
+_ai_tools=(codex copilot claude agy)
+function aiup {
+	local tool rc=0
+	for tool in $_ai_tools; do
+		(( $+commands[$tool] )) || continue
+		echo "=== $tool ==="
+		"$tool" update || rc=1
+		echo
+	done
+	return rc
+}
+
+# update everything on this host, list what changed and start a fresh shell
+# (functions here are defined before the rg/fd/bat aliases below, keep it that way)
+upall() {
+	local -a report failed
+	sudo -v || return 1
+	case "$ID" in
+		ubuntu|debian) _upall_step apt _upall_snap_dpkg _upall_apt ;;
+		fedora)        _upall_step dnf _upall_snap_rpm _upall_dnf ;;
+	esac
+	(( $+commands[snap] ))    && _upall_step snap _upall_snap_snap sudo snap refresh
+	(( $+commands[flatpak] )) && _upall_step flatpak _upall_snap_flatpak flatpak update -y
+	(( $+commands[brew] ))    && _upall_step brew _upall_snap_brew _upall_brew
+	_upall_step "ai tools" _upall_snap_ai aiup
+	(( $+commands[tldr] ))    && _upall_step tldr : tldr --update
+	_upall_step zsh _upall_snap_zsh _zshup
+
+	print -P "\n%B=== summary ===%b"
+	print -l -- $report
+	(( ${#failed} )) && print -P "%F{red}failed: ${failed[*]}%f"
+	exec zsh
+}
+
+_upall_apt()  { sudo apt update && sudo apt upgrade -y && sudo apt autoremove -y; }
+_upall_dnf()  { sudo dnf upgrade -y && sudo dnf autoremove -y; }
+_upall_brew() { brew upgrade && brew cleanup; }
+
+# snapshots: one "name version" line per installed thing, diffed before/after a step
+_upall_snap_dpkg() {
+	dpkg-query -W -f='${Status} ${binary:Package} ${Version}\n' | awk '$3 == "installed" {print $4, $5}'
+}
+_upall_snap_rpm()     { rpm -qa --qf '%{NAME}.%{ARCH} %{VERSION}-%{RELEASE}\n'; }
+_upall_snap_snap()    { snap list | awk 'NR > 1 {print $1, $2}'; }
+_upall_snap_flatpak() { flatpak list --columns=application,branch,active | awk '{print $1 "//" $2, $3}'; }
+_upall_snap_brew()    { brew list --versions | awk '{print $1, $NF}'; }
+_upall_snap_ai() {
+	local tool
+	for tool in $_ai_tools; do
+		(( $+commands[$tool] )) && echo "$tool $("$tool" --version 2>/dev/null | head -n 1)"
+	done
+}
+_upall_snap_zsh() {
+	local plugin
+	for plugin in "${ZSH_CUSTOM:-$ZSH/custom}"/plugins/*(N/); do
+		[[ -d "$plugin/.git" ]] && echo "${plugin:t} $(git -C "$plugin" rev-parse --short HEAD)"
+	done
+	echo "oh-my-zsh $(git -C "$ZSH" rev-parse --short HEAD)"
+}
+
+# run one upall step: label, snapshot function (":" for none), update command...
+# appends to upall's report/failed arrays (zsh locals are visible to callees)
+_upall_step() {
+	local label=$1 snap=$2 before after
+	shift 2
+	print -P "\n%B=== $label ===%b"
+	before=$($snap 2>/dev/null)
+	"$@" || failed+=("$label")
+	after=$($snap 2>/dev/null)
+	_upall_diff "$label" "$before" "$after"
+}
+
+# turn two snapshots into report lines: "~ name old → new", "+ name ver", "- name ver"
+_upall_diff() {
+	local label=$1 line name
+	local -A old new
+	local -a changes
+	if [[ -z $2 && -z $3 ]]; then
+		report+=("$label: done")
+		return
+	fi
+	for line in ${(f)2}; do old[${line%% *}]=${line#* }; done
+	for line in ${(f)3}; do new[${line%% *}]=${line#* }; done
+	for name in ${(ko)new}; do
+		if (( ! ${+old[$name]} )); then
+			changes+=("  + $name ${new[$name]}")
+		elif [[ ${old[$name]} != ${new[$name]} ]]; then
+			changes+=("  ~ $name ${old[$name]} → ${new[$name]}")
+		fi
+	done
+	for name in ${(ko)old}; do
+		(( ${+new[$name]} )) || changes+=("  - $name ${old[$name]}")
+	done
+	if (( ${#changes} )); then
+		report+=("$label (${#changes}):" $changes)
+	else
+		report+=("$label: no changes")
+	fi
+}
 
 # suffix aliases
 alias -s md="bat"
