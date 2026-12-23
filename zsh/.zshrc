@@ -31,6 +31,9 @@ source $HOME/.aliases.zsh
 
 export PATH=$PATH:$HOME/.local/bin
 
+# Default editor for sudoedit, git, sops edit, crontab -e etc. (Debian falls back to nano)
+export EDITOR=vim
+
 setopt CORRECT
 
 # Homebrew (Linux)
