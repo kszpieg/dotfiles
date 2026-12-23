@@ -1,0 +1,10 @@
+# Included from .gitconfig for repos under lab/: sign every commit with the SSH key
+[user]
+	signingKey = ~/.ssh/id_ed25519.pub
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	# maps e-mails to trusted keys, used to verify signatures locally
+	allowedSignersFile = ~/.config/git/allowed_signers
+[commit]
+	gpgSign = true

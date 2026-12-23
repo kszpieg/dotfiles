@@ -25,5 +25,7 @@
 	required = true
 [includeIf "gitdir:/mnt/e/repos/gl_work/"]
 	path = ~/.gitconfig-work
+[includeIf "gitdir:/mnt/e/repos/lab/"]
+	path = ~/.gitconfig-lab
 [init]
 	defaultBranch = main
