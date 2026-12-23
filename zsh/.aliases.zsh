@@ -63,7 +63,14 @@ upall() {
 	local -a report failed
 	sudo -v || return 1
 	case "$ID" in
-		ubuntu|debian) _upall_step apt _upall_snap_dpkg _upall_apt ;;
+		ubuntu|debian)
+			# Proxmox VE host: upgrade by hand, after a backup and with the plan reviewed
+			if [[ -d /etc/pve ]]; then
+				report+=("apt: skipped on Proxmox VE, run: sudo apt update && sudo apt full-upgrade")
+			else
+				_upall_step apt _upall_snap_dpkg _upall_apt
+			fi
+			;;
 		fedora)        _upall_step dnf _upall_snap_rpm _upall_dnf ;;
 	esac
 	(( $+commands[snap] ))    && _upall_step snap _upall_snap_snap sudo snap refresh

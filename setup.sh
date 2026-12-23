@@ -59,7 +59,13 @@ fi
 echo "=====checking for updates... please wait...====="
 case "$DISTRO_TYPE" in
     ubuntu|debian)
-        sudo apt update -y && sudo apt upgrade -y
+        # Proxmox VE host: upgrade by hand, after a backup and with the plan reviewed
+        if [ -d /etc/pve ]; then
+            echo "===Proxmox VE host, skipping system upgrade (run: sudo apt full-upgrade)==="
+            sudo apt update -y || true
+        else
+            sudo apt update -y && sudo apt upgrade -y
+        fi
         if ! command -v curl >/dev/null 2>&1; then sudo apt install curl -y; fi
         ;;
     fedora)
