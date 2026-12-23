@@ -1,11 +1,19 @@
 [user]
 	email = krzysztof@szpieg.dev
 	name = Krzysztof Szpieg
+	signingKey = ~/.ssh/id_ed25519.pub
 [core]
 	editor = vim
 	autocrlf = input
 [commit]
 	verbose = true
+	# hosts without the key (servers) need --no-gpg-sign; work repos turn it off in .gitconfig-work
+	gpgSign = true
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	# maps e-mails to trusted keys, used to verify signatures locally
+	allowedSignersFile = ~/.config/git/allowed_signers
 [merge]
 	conflictStyle = zdiff3
 [diff]
@@ -25,7 +33,5 @@
 	required = true
 [includeIf "gitdir:/mnt/e/repos/gl_work/"]
 	path = ~/.gitconfig-work
-[includeIf "gitdir:/mnt/e/repos/lab/"]
-	path = ~/.gitconfig-lab
 [init]
 	defaultBranch = main

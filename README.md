@@ -88,4 +88,4 @@ Claude Code status line: `.claude/statusline.sh` (symlinked by `configs.sh`) sho
 
 Global git ignore: `.config/git/ignore` (symlinked by `configs.sh` to `~/.config/git/ignore`, git's default `core.excludesFile`) keeps `.claude/settings.local.json` out of every repo — Claude Code writes commands approved with "Don't ask again" there verbatim, tokens included.
 
-Commit signing: repos under `lab/` sign every commit with the SSH key (`git/.gitconfig-lab`, included from `.gitconfig` by path). `.config/git/allowed_signers` lists the keys trusted when verifying signatures locally. On hosts without that path nothing is signed.
+Commit signing: every commit is signed with the SSH key (`~/.ssh/id_ed25519`), except in work repos, where `~/.gitconfig-work` turns it off. `.config/git/allowed_signers` lists the keys trusted when verifying signatures locally. On hosts without the key, commit with `--no-gpg-sign`.
